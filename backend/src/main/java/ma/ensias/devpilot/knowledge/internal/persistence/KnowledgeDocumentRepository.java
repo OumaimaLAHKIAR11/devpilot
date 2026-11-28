@@ -1,6 +1,6 @@
-
 package ma.ensias.devpilot.knowledge.internal.persistence;
 
+import ma.ensias.devpilot.knowledge.internal.domain.DocumentStatus;
 import ma.ensias.devpilot.knowledge.internal.domain.KnowledgeDocument;
 
 import java.util.Optional;
@@ -21,4 +21,8 @@ public interface KnowledgeDocumentRepository {
     void lockContentHash(String contentHash);
 
     void lockFilename(String normalizedFilename);
+
+    void lockById(UUID documentId);
+
+    void updateStatus(UUID documentId, DocumentStatus status);
 }

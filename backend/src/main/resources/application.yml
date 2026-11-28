@@ -54,6 +54,11 @@ devpilot:
         - txt
         - pdf
 
+    chunking:
+      chunk-size: 1000
+      overlap: 150
+      minimum-chunk-size: 100
+
   fakes:
     knowledge: true
 

@@ -11,6 +11,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
 import java.time.OffsetDateTime;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -168,6 +169,50 @@ public class JdbcKnowledgeDocumentRepository
                 .query((rs, rowNum) -> rs.getObject(1))
                 .single();
     }
+
+    @Override
+    public void lockById(UUID documentId) {
+        Objects.requireNonNull(documentId, "documentId is required");
+
+        Optional<UUID> locked = jdbcClient.sql("""
+                SELECT id
+                FROM knowledge_document
+                WHERE id = :id
+                FOR UPDATE
+                """)
+                .param("id", documentId)
+                .query(UUID.class)
+                .optional();
+
+        if (locked.isEmpty()) {
+            throw new IllegalStateException(
+                    "Document not found: " + documentId
+            );
+        }
+    }
+
+    @Override
+    public void updateStatus(UUID documentId, DocumentStatus status) {
+        Objects.requireNonNull(documentId, "documentId is required");
+        Objects.requireNonNull(status, "status is required");
+
+        int updated = jdbcClient.sql("""
+                UPDATE knowledge_document
+                SET status = :status,
+                    updated_at = GREATEST(CURRENT_TIMESTAMP, created_at)
+                WHERE id = :id
+                """)
+                .param("status", status.name())
+                .param("id", documentId)
+                .update();
+
+        if (updated != 1) {
+            throw new IllegalStateException(
+                    "Document not found: " + documentId
+            );
+        }
+    }
+
     private KnowledgeDocument mapDocument(
             ResultSet rs,
             int rowNum
