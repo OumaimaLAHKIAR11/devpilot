@@ -8,6 +8,7 @@ import ma.ensias.devpilot.knowledge.internal.chunking.KnowledgeChunk;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
+import ma.ensias.devpilot.knowledge.internal.retrieval.SearchFilters;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -49,6 +50,19 @@ public class JdbcKnowledgeChunkRepository
     }
 
     @Override
+    public int countByDocumentId(UUID documentId) {
+        Objects.requireNonNull(documentId, "documentId is required");
+        return jdbcClient.sql("""
+                SELECT count(*)
+                FROM document_chunk
+                WHERE document_id = :documentId
+                """)
+                .param("documentId", documentId)
+                .query(Integer.class)
+                .single();
+    }
+
+    @Override
     @Transactional
     public void insertAll(List<EmbeddedKnowledgeChunk> chunks) {
         Objects.requireNonNull(chunks, "chunks must not be null");
@@ -70,6 +84,23 @@ public class JdbcKnowledgeChunkRepository
             int limit,
             String technology
     ) {
+        List<String> technologies = technology == null
+                || technology.isBlank()
+                ? List.of()
+                : List.of(technology);
+        return search(
+                queryEmbedding,
+                limit,
+                new SearchFilters(technologies, List.of(), true, true)
+        );
+    }
+
+    @Override
+    public List<ChunkSearchHit> search(
+            float[] queryEmbedding,
+            int limit,
+            SearchFilters filters
+    ) {
         if (queryEmbedding == null || queryEmbedding.length == 0) {
             throw new IllegalArgumentException(
                     "query embedding is required"
@@ -81,14 +112,11 @@ public class JdbcKnowledgeChunkRepository
                     "limit must be positive"
             );
         }
+        Objects.requireNonNull(filters, "filters are required");
 
         String vectorLiteral = PgVectors.literal(queryEmbedding);
-        String normalizedTechnology = technology == null
-                || technology.isBlank()
-                ? null
-                : technology;
 
-        String sql = """
+        StringBuilder sql = new StringBuilder("""
                 SELECT
                     c.document_id,
                     c.id AS chunk_id,
@@ -102,27 +130,33 @@ public class JdbcKnowledgeChunkRepository
                         AS similarity
                 FROM document_chunk c
                 JOIN knowledge_document d ON d.id = c.document_id
-                WHERE d.active = TRUE
-                  AND d.status = 'INDEXED'
-                """;
+                WHERE (:activeOnly = FALSE OR d.active = TRUE)
+                  AND (:indexedOnly = FALSE OR d.status = 'INDEXED')
+                """);
 
-        if (normalizedTechnology != null) {
-            sql += """
-                      AND d.technology = :technology
-                    """;
+        if (!filters.technologies().isEmpty()) {
+            sql.append(" AND d.technology IN (:technologies)\n");
         }
-
-        sql += """
-                ORDER BY c.embedding <=> CAST(:queryVector AS vector)
+        if (!filters.languages().isEmpty()) {
+            sql.append(" AND d.language IN (:languages)\n");
+        }
+        sql.append("""
+                ORDER BY c.embedding <=> CAST(:queryVector AS vector),
+                         d.id, c.id
                 LIMIT :limit
-                """;
+                """);
 
-        var query = jdbcClient.sql(sql)
+        var query = jdbcClient.sql(sql.toString())
                 .param("queryVector", vectorLiteral)
-                .param("limit", limit);
+                .param("limit", limit)
+                .param("activeOnly", filters.activeOnly())
+                .param("indexedOnly", filters.indexedOnly());
 
-        if (normalizedTechnology != null) {
-            query = query.param("technology", normalizedTechnology);
+        if (!filters.technologies().isEmpty()) {
+            query = query.param("technologies", filters.technologies());
+        }
+        if (!filters.languages().isEmpty()) {
+            query = query.param("languages", filters.languages());
         }
 
         return query.query(this::mapHit).list();
