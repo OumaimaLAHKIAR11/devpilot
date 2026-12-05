@@ -1,0 +1,76 @@
+{
+  "document_count": 10,
+  "documents": [
+    {
+      "path": "knowledge/corpus/docker-build-failures.md",
+      "sha256": "b1f338ad7ea2341a9e303b48f9228ef3b045349847574fe123da6c97dc606906",
+      "source_url": "https://docs.docker.com/build/",
+      "title": "Docker: image build failures",
+      "version": "Docker Engine"
+    },
+    {
+      "path": "knowledge/corpus/docker-image-pull-and-tags.md",
+      "sha256": "cc747d98132c436b72dce7a3c9df4b170d145aec6402dab8d21fa2d7e5a700f6",
+      "source_url": "https://docs.docker.com/reference/cli/docker/image/pull/",
+      "title": "Docker: image pull and tag failures",
+      "version": "Docker Engine"
+    },
+    {
+      "path": "knowledge/corpus/github-actions-secrets-and-permissions.md",
+      "sha256": "2fd547a6b3a1d492055bfc95017eab41a93a1126a82acff0ec60b167b5e1e3fb",
+      "source_url": "https://docs.github.com/en/actions/security-for-github-actions",
+      "title": "GitHub Actions: secrets and token permissions",
+      "version": "GitHub Actions"
+    },
+    {
+      "path": "knowledge/corpus/github-actions-workflow-syntax-errors.md",
+      "sha256": "c9ae0041a7551b19efc4733ccfeae6a562cc132c961700edc68ac3646d75cfd4",
+      "source_url": "https://docs.github.com/en/actions",
+      "title": "GitHub Actions: workflow syntax failures",
+      "version": "GitHub Actions"
+    },
+    {
+      "path": "knowledge/corpus/java-compilation-errors.md",
+      "sha256": "8dd4ab66e8ddccd312b0001d5b528c589b582ae4036fb28da02046a70ca0f816",
+      "source_url": "https://docs.oracle.com/en/java/",
+      "title": "Java: compilation errors and unresolved symbols",
+      "version": "Java 21"
+    },
+    {
+      "path": "knowledge/corpus/junit-test-failures-and-flaky-tests.md",
+      "sha256": "5ac651b8a6433c3e8b159e14e2691f7909097d811f74ab3ad5db9c126c615d3f",
+      "source_url": "https://junit.org/junit5/docs/current/user-guide/",
+      "title": "Testing: JUnit failures and flaky tests",
+      "version": "JUnit 5"
+    },
+    {
+      "path": "knowledge/corpus/maven-compiler-java-version.md",
+      "sha256": "4b52e72f08264a8934fc88e2eb1ac3b322187d9cfce6d6c9753739b8b14394d0",
+      "source_url": "https://maven.apache.org/plugins/maven-compiler-plugin/",
+      "title": "Maven: Java compiler version incompatibilities",
+      "version": "Maven 3.9; Java 21"
+    },
+    {
+      "path": "knowledge/corpus/maven-dependency-resolution.md",
+      "sha256": "f6835104c22305ad402a1ba5a9b9655549a962b4ca80471f4abd0b4c22f82b37",
+      "source_url": "https://maven.apache.org/guides/",
+      "title": "Maven: dependency resolution failures",
+      "version": "Maven 3.9"
+    },
+    {
+      "path": "knowledge/corpus/maven-version-conflicts.md",
+      "sha256": "fffe22818e1573bea1e1b3b341b29c48511a52a7f93c5af12624dc86a4799f48",
+      "source_url": "https://maven.apache.org/guides/",
+      "title": "Maven: transitive dependency version conflicts",
+      "version": "Maven 3.9"
+    },
+    {
+      "path": "knowledge/corpus/spring-boot-context-startup-failures.md",
+      "sha256": "40450ca822a068e793e0ba0b00befa02fcca974de1746b70067a7c050b708ee6",
+      "source_url": "https://docs.spring.io/spring-boot/reference/",
+      "title": "Spring Boot: application context startup failures",
+      "version": "Spring Boot 3.x and 4.x"
+    }
+  ],
+  "snapshot_id": "sha256:045751f8b0b5d9b1aee3e12b05c981a47434992030239e9e96121f9b3ea0644b"
+}

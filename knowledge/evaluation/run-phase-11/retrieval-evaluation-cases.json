@@ -1,0 +1,64 @@
+{
+  "snapshot_id": "sha256:045751f8b0b5d9b1aee3e12b05c981a47434992030239e9e96121f9b3ea0644b",
+  "strategies": [
+    "lexical",
+    "vector",
+    "hybrid-rrf",
+    "hybrid-reranker"
+  ],
+  "result_limit": 5,
+  "repeats": 2,
+  "technologies": [],
+  "cases": [
+    {
+      "case_id": "jbr-2016-12b5a9ab0a53",
+      "query": "How can I diagnose dependencies in a Maven build?",
+      "query_source": "SYNTHETIC_FROM_V2_ERROR_CATEGORY"
+    },
+    {
+      "case_id": "jbr-2016-256bb434b363",
+      "query": "How can I diagnose Java compilation in a Maven build?",
+      "query_source": "SYNTHETIC_FROM_V2_ERROR_CATEGORY"
+    },
+    {
+      "case_id": "jbr-2016-25b968f2c359",
+      "query": "How can I diagnose documentation generation in a Maven build?",
+      "query_source": "SYNTHETIC_FROM_V2_ERROR_CATEGORY"
+    },
+    {
+      "case_id": "jbr-2016-2ca3cc4e31a0",
+      "query": "How can I diagnose build files parsing/interpretation in a Maven build?",
+      "query_source": "SYNTHETIC_FROM_V2_ERROR_CATEGORY"
+    },
+    {
+      "case_id": "jbr-2016-76551f6e014e",
+      "query": "How can I diagnose non-Java compilation in a Maven build?",
+      "query_source": "SYNTHETIC_FROM_V2_ERROR_CATEGORY"
+    },
+    {
+      "case_id": "jbr-2016-1103e85e0110",
+      "query": "How can I diagnose documentation generation in a Gradle build?",
+      "query_source": "SYNTHETIC_FROM_V2_ERROR_CATEGORY"
+    },
+    {
+      "case_id": "jbr-2016-3963a950d85e",
+      "query": "How can I diagnose build files parsing/interpretation in a Gradle build?",
+      "query_source": "SYNTHETIC_FROM_V2_ERROR_CATEGORY"
+    },
+    {
+      "case_id": "jbr-2016-9be6d413a435",
+      "query": "How can I diagnose external program execution in a Gradle build?",
+      "query_source": "SYNTHETIC_FROM_V2_ERROR_CATEGORY"
+    },
+    {
+      "case_id": "jbr-2016-c5e8d0ee77e6",
+      "query": "How can I diagnose file not found in a Gradle build?",
+      "query_source": "SYNTHETIC_FROM_V2_ERROR_CATEGORY"
+    },
+    {
+      "case_id": "jbr-2016-e1b9050b98e8",
+      "query": "How can I diagnose configuration in a Gradle build?",
+      "query_source": "SYNTHETIC_FROM_V2_ERROR_CATEGORY"
+    }
+  ]
+}

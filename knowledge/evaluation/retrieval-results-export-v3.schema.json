@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Exported Knowledge Engine retrieval result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "case_id",
+    "method",
+    "document_path",
+    "text",
+    "rank",
+    "score"
+  ],
+  "properties": {
+    "case_id": {"type": "string", "minLength": 3},
+    "method": {"enum": ["lexical", "vector", "hybrid", "reranker"]},
+    "document_path": {"type": "string", "minLength": 1},
+    "text": {"type": "string", "minLength": 1, "maxLength": 2200},
+    "rank": {"type": "integer", "minimum": 1},
+    "score": {"type": ["number", "null"]},
+    "start_offset": {"type": "integer", "minimum": 0},
+    "end_offset": {"type": "integer", "minimum": 1}
+  }
+}

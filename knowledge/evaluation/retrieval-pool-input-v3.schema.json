@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "External Knowledge Engine retrieval pool input for Golden Set v3",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "case_id",
+    "method",
+    "document_path",
+    "start_offset",
+    "end_offset",
+    "text",
+    "rank",
+    "score"
+  ],
+  "properties": {
+    "case_id": {"type": "string", "minLength": 3},
+    "method": {"enum": ["lexical", "vector", "hybrid", "reranker"]},
+    "document_path": {"type": "string", "minLength": 1},
+    "start_offset": {"type": "integer", "minimum": 0},
+    "end_offset": {"type": "integer", "minimum": 1},
+    "text": {"type": "string", "minLength": 1},
+    "rank": {"type": "integer", "minimum": 1},
+    "score": {"type": ["number", "null"]}
+  }
+}

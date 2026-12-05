@@ -1,0 +1,319 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://devpilot.local/schemas/golden-set-v3-llm-assisted.schema.json",
+  "title": "DevPilot Golden Set v3 — LLM-assisted candidate records",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "case_id",
+    "source",
+    "technical_context",
+    "logs",
+    "query",
+    "generated_analysis",
+    "root_cause_hypotheses",
+    "answerability",
+    "relevant_passages",
+    "annotation_method",
+    "annotation_status",
+    "automatic_verification",
+    "human_review",
+    "corpus_snapshot",
+    "generation_config"
+  ],
+  "properties": {
+    "schema_version": {"const": "3.0"},
+    "case_id": {"type": "string", "minLength": 3},
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dataset",
+        "dataset_reference",
+        "license_status",
+        "source_year",
+        "repository",
+        "workflow_or_build_id",
+        "log_path",
+        "source_hash",
+        "provenance_status",
+        "qualification_status"
+      ],
+      "properties": {
+        "dataset": {"type": "string", "minLength": 1},
+        "dataset_reference": {"type": "string", "minLength": 1},
+        "license_status": {"enum": ["verified", "unverified"]},
+        "source_year": {"type": "integer", "minimum": 2000, "maximum": 2100},
+        "repository": {"type": "string", "minLength": 1},
+        "workflow_or_build_id": {"type": ["string", "null"]},
+        "log_path": {"type": "string", "minLength": 1},
+        "source_hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "provenance_status": {"type": "string", "minLength": 1},
+        "qualification_status": {
+          "enum": ["QUALIFIED", "NEEDS_REVIEW", "REJECTED"]
+        }
+      }
+    },
+    "technical_context": {
+      "type": "object",
+      "required": ["families", "tools"],
+      "properties": {
+        "families": {"type": "array", "items": {"type": "string"}},
+        "tools": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "version"],
+            "properties": {
+              "name": {"type": "string"},
+              "version": {"type": ["string", "null"]}
+            }
+          }
+        },
+        "environment_notes": {"type": ["string", "null"]}
+      }
+    },
+    "logs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["excerpt", "excerpt_sha256", "redaction_status", "redaction_source"],
+      "properties": {
+        "excerpt": {"type": "string", "maxLength": 1800},
+        "excerpt_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "redaction_status": {
+          "enum": ["AUTOMATIC_ONLY_NEEDS_HUMAN_REVIEW", "HUMAN_REVIEWED"]
+        },
+        "redaction_source": {"type": "string", "minLength": 1}
+      }
+    },
+    "query": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["primary", "alternative", "status", "review_status"],
+      "properties": {
+        "primary": {"type": ["string", "null"], "maxLength": 8000},
+        "alternative": {"type": ["string", "null"], "maxLength": 8000},
+        "status": {"enum": ["NOT_GENERATED", "LLM_PROPOSED", "HUMAN_VALIDATED"]},
+        "review_status": {"enum": ["NEEDS_REVIEW", "HUMAN_VALIDATED"]}
+      }
+    },
+    "generated_analysis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "observed_symptom",
+        "error_type",
+        "technical_explanation",
+        "probable_root_cause",
+        "alternative_root_causes",
+        "relevant_technologies",
+        "required_diagnostic_evidence",
+        "confidence",
+        "answerability_hypothesis",
+        "root_cause_certainty",
+        "provider",
+        "model",
+        "generated_at_utc"
+      ],
+      "properties": {
+        "status": {"enum": ["NOT_GENERATED_NO_LLM_CALL", "LLM_PROPOSED"]},
+        "observed_symptom": {"type": ["string", "null"]},
+        "error_type": {"type": ["string", "null"]},
+        "technical_explanation": {"type": ["string", "null"]},
+        "probable_root_cause": {"type": ["string", "null"]},
+        "alternative_root_causes": {"type": "array", "items": {"type": "string"}},
+        "relevant_technologies": {"type": "array", "items": {"type": "string"}},
+        "required_diagnostic_evidence": {"type": "array", "items": {"type": "string"}},
+        "confidence": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+        "answerability_hypothesis": {
+          "enum": ["UNASSESSED", "ANSWERABLE", "UNANSWERABLE", "AMBIGUOUS", "UNKNOWN"]
+        },
+        "root_cause_certainty": {
+          "enum": [
+            "UNKNOWN",
+            "PROBABLE",
+            "AMBIGUOUS",
+            "NEEDS_INDEPENDENT_EVIDENCE"
+          ]
+        },
+        "provider": {"type": ["string", "null"]},
+        "model": {"type": ["string", "null"]},
+        "generated_at_utc": {"type": ["string", "null"], "format": "date-time"}
+      }
+    },
+    "root_cause_hypotheses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["text", "certainty", "confidence", "annotation_status"],
+        "properties": {
+          "text": {"type": "string"},
+          "certainty": {
+            "enum": ["PROBABLE", "AMBIGUOUS", "UNKNOWN", "NEEDS_INDEPENDENT_EVIDENCE"]
+          },
+          "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+          "annotation_status": {"enum": ["LLM_PROPOSED", "HUMAN_VALIDATED"]}
+        }
+      }
+    },
+    "answerability": {
+      "type": "object",
+      "required": ["hypothesis", "evidence_sufficiency", "rationale"],
+      "properties": {
+        "hypothesis": {
+          "enum": ["UNASSESSED", "ANSWERABLE", "UNANSWERABLE", "AMBIGUOUS", "UNKNOWN"]
+        },
+        "evidence_sufficiency": {
+          "enum": ["UNASSESSED", "LLM_PROPOSED", "HUMAN_VALIDATED"]
+        },
+        "rationale": {"type": ["string", "null"]}
+      }
+    },
+    "relevant_passages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "passage_id",
+          "document_path",
+          "document_title",
+          "document_version",
+          "document_sha256",
+          "chunk_id",
+          "start_offset",
+          "end_offset",
+          "passage_sha256",
+          "text",
+          "discovery_methods",
+          "retrieval_ranks",
+          "relevance",
+          "relation",
+          "justification",
+          "confidence",
+          "annotation_status",
+          "annotation_method",
+          "human_validation"
+        ],
+        "properties": {
+          "passage_id": {"type": "string", "minLength": 3},
+          "document_path": {"type": "string", "minLength": 1},
+          "document_title": {"type": ["string", "null"]},
+          "document_version": {"type": ["string", "null"]},
+          "document_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+          "chunk_id": {"type": ["string", "null"]},
+          "start_offset": {"type": "integer", "minimum": 0},
+          "end_offset": {"type": "integer", "minimum": 1},
+          "passage_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+          "text": {"type": "string", "minLength": 1, "maxLength": 2200},
+          "discovery_methods": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "lexical",
+                "vector",
+                "hybrid",
+                "reranker",
+                "independent_corpus_scan",
+                "manual_independent",
+                "official_documentation"
+              ]
+            },
+            "uniqueItems": true
+          },
+          "retrieval_ranks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["method", "rank", "score"],
+              "properties": {
+                "method": {
+                  "enum": ["lexical", "vector", "hybrid", "reranker"]
+                },
+                "rank": {"type": "integer", "minimum": 1},
+                "score": {"type": ["number", "null"]}
+              }
+            }
+          },
+          "human_review_required": {"type": "boolean"},
+          "relevance": {"type": "integer", "minimum": 0, "maximum": 2},
+          "relation": {"enum": ["SUPPORTS", "CONTRADICTS", "CONTEXT"]},
+          "justification": {"type": "string", "minLength": 1},
+          "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+          "annotation_status": {
+            "enum": ["LLM_PROPOSED", "AUTOMATICALLY_VERIFIED", "HUMAN_VALIDATED", "REJECTED"]
+          },
+          "annotation_method": {"type": "string", "minLength": 1},
+          "human_validation": {
+            "enum": ["NOT_REVIEWED", "NEEDS_REVIEW", "HUMAN_VALIDATED", "REJECTED"]
+          }
+        }
+      }
+    },
+    "annotation_method": {"type": "string", "minLength": 1},
+    "annotation_status": {
+      "enum": [
+        "LLM_PROPOSED",
+        "AUTOMATICALLY_VERIFIED",
+        "NEEDS_REVIEW",
+        "HUMAN_VALIDATED",
+        "REJECTED",
+        "LLM_ASSISTED_WORKFLOW_NOT_RUN"
+      ]
+    },
+    "automatic_verification": {
+      "type": "object",
+      "required": ["status", "checks", "invalid_references", "human_review_required"],
+      "properties": {
+        "status": {"enum": ["NOT_RUN", "AUTOMATICALLY_VERIFIED", "FAILED"]},
+        "checks": {"type": "array", "items": {"type": "string"}},
+        "invalid_references": {"type": "array", "items": {"type": "string"}},
+        "human_review_required": {"type": "boolean"},
+        "semantic_relevance_proven": {"const": false}
+      }
+    },
+    "human_review": {
+      "type": "object",
+      "required": ["status", "reviewer_id", "reviewed_at_utc", "decision", "notes"],
+      "properties": {
+        "status": {"enum": ["NOT_REVIEWED", "NEEDS_REVIEW", "HUMAN_VALIDATED", "REJECTED"]},
+        "reviewer_id": {"type": ["string", "null"]},
+        "reviewed_at_utc": {"type": ["string", "null"], "format": "date-time"},
+        "decision": {"type": ["string", "null"]},
+        "notes": {"type": ["string", "null"]}
+      }
+    },
+    "corpus_snapshot": {
+      "type": "object",
+      "required": ["id", "document_count"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^sha256:[a-f0-9]{64}$"},
+        "document_count": {"type": "integer", "minimum": 0}
+      }
+    },
+    "generation_config": {
+      "type": "object",
+      "required": [
+        "provider",
+        "model",
+        "temperature",
+        "max_completion_tokens",
+        "qrel_max_completion_tokens",
+        "prompt_version",
+        "generated_at_utc"
+      ],
+      "properties": {
+        "provider": {"type": ["string", "null"]},
+        "model": {"type": ["string", "null"]},
+        "temperature": {"type": ["number", "null"]},
+        "max_completion_tokens": {"type": ["integer", "null"], "minimum": 1},
+        "qrel_max_completion_tokens": {"type": ["integer", "null"], "minimum": 1},
+        "prompt_version": {"type": ["string", "null"]},
+        "generated_at_utc": {"type": ["string", "null"], "format": "date-time"}
+      }
+    }
+  }
+}
