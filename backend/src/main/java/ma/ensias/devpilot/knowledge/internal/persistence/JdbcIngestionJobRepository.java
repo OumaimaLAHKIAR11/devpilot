@@ -11,6 +11,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
 import java.time.OffsetDateTime;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -158,6 +159,34 @@ public class JdbcIngestionJobRepository
                     "Job does not exist or is already finalized: " + jobId
             );
         }
+    }
+
+    @Override
+    public int failRunningJobs(
+            UUID documentId,
+            String runningMessage,
+            String errorCode,
+            String safeMessage
+    ) {
+        Objects.requireNonNull(documentId, "documentId is required");
+        Objects.requireNonNull(runningMessage, "runningMessage is required");
+        Objects.requireNonNull(errorCode, "errorCode is required");
+        Objects.requireNonNull(safeMessage, "safeMessage is required");
+        return jdbcClient.sql("""
+                UPDATE knowledge_ingestion_job
+                SET status = 'FAILED',
+                    error_code = :errorCode,
+                    message = :message,
+                    finished_at = GREATEST(CURRENT_TIMESTAMP, started_at)
+                WHERE document_id = :documentId
+                  AND status = 'RUNNING'
+                  AND message = :runningMessage
+                """)
+                .param("errorCode", errorCode)
+                .param("message", safeMessage)
+                .param("documentId", documentId)
+                .param("runningMessage", runningMessage)
+                .update();
     }
 
     @Override

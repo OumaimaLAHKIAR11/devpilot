@@ -20,4 +20,18 @@ public interface IngestionJobRepository {
     );
 
     Optional<IngestionJob> findById(UUID id);
+
+    /**
+     * Marks as {@code FAILED} every still-{@code RUNNING} job of the document
+     * whose message is exactly {@code runningMessage}. Used to close the job
+     * of an interrupted attempt when its document is re-claimed.
+     *
+     * @return the number of jobs closed
+     */
+    int failRunningJobs(
+            UUID documentId,
+            String runningMessage,
+            String errorCode,
+            String safeMessage
+    );
 }

@@ -4,6 +4,8 @@ import java.util.UUID;
 
 public record DocumentIndexingResult(
         UUID documentId,
-        int chunkCount
+        int chunkCount,
+        boolean alreadyIndexed,
+        UUID jobId
 ) {
 }

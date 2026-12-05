@@ -54,6 +54,12 @@ devpilot:
         - txt
         - pdf
 
+    indexing:
+      # A document left in INDEXING longer than this (e.g. after a crash) is
+      # re-claimed by the next index request. Must exceed the longest expected
+      # chunking + embedding duration of a single document.
+      stale-after: PT15M
+
     chunking:
       chunk-size: 1000
       overlap: 150

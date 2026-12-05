@@ -64,9 +64,10 @@ public class DocumentChunkEmbeddingService {
         }
 
         if (document.status() != DocumentStatus.EXTRACTED
+                && document.status() != DocumentStatus.INDEXING
                 && document.status() != DocumentStatus.INDEXED) {
             throw new IllegalStateException(
-                    "Only EXTRACTED or INDEXED documents can be indexed"
+                    "Only EXTRACTED, INDEXING or INDEXED documents can be indexed"
             );
         }
 

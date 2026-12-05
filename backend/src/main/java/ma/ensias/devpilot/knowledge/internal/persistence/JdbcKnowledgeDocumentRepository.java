@@ -10,6 +10,7 @@ import org.springframework.stereotype.Repository;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.Objects;
 import java.util.Optional;
@@ -211,6 +212,114 @@ public class JdbcKnowledgeDocumentRepository
                     "Document not found: " + documentId
             );
         }
+    }
+
+    /*
+     * Indexing claims use knowledge_document.updated_at as a fencing token.
+     * Every claim moves it strictly forward (at least one microsecond, the
+     * timestamptz resolution) using the database clock only, so tokens are
+     * unique per document and comparable across application instances.
+     */
+
+    @Override
+    public Optional<OffsetDateTime> claimForIndexing(
+            UUID documentId,
+            DocumentStatus expected
+    ) {
+        Objects.requireNonNull(documentId, "documentId is required");
+        Objects.requireNonNull(expected, "expected status is required");
+        return jdbcClient.sql("""
+                UPDATE knowledge_document
+                SET status = 'INDEXING',
+                    updated_at = GREATEST(
+                        CURRENT_TIMESTAMP,
+                        created_at,
+                        updated_at + INTERVAL '1 microsecond'
+                    )
+                WHERE id = :id
+                  AND status = :expected
+                  AND active = TRUE
+                RETURNING updated_at
+                """)
+                .param("id", documentId)
+                .param("expected", expected.name())
+                .query(OffsetDateTime.class)
+                .optional();
+    }
+
+    @Override
+    public Optional<OffsetDateTime> reclaimStaleIndexing(
+            UUID documentId,
+            Duration staleAfter
+    ) {
+        Objects.requireNonNull(documentId, "documentId is required");
+        Objects.requireNonNull(staleAfter, "staleAfter is required");
+        if (staleAfter.isNegative() || staleAfter.isZero()) {
+            throw new IllegalArgumentException("staleAfter must be positive");
+        }
+        return jdbcClient.sql("""
+                UPDATE knowledge_document
+                SET updated_at = GREATEST(
+                        CURRENT_TIMESTAMP,
+                        updated_at + INTERVAL '1 microsecond'
+                    )
+                WHERE id = :id
+                  AND status = 'INDEXING'
+                  AND active = TRUE
+                  AND updated_at < CURRENT_TIMESTAMP
+                      - CAST(:staleMillis AS BIGINT) * INTERVAL '1 millisecond'
+                RETURNING updated_at
+                """)
+                .param("id", documentId)
+                .param("staleMillis", staleAfter.toMillis())
+                .query(OffsetDateTime.class)
+                .optional();
+    }
+
+    @Override
+    public boolean completeIndexing(
+            UUID documentId,
+            OffsetDateTime claimToken
+    ) {
+        return finishIndexingAttempt(
+                documentId,
+                claimToken,
+                DocumentStatus.INDEXED
+        );
+    }
+
+    @Override
+    public boolean failIndexing(UUID documentId, OffsetDateTime claimToken) {
+        return finishIndexingAttempt(
+                documentId,
+                claimToken,
+                DocumentStatus.INDEXING_FAILED
+        );
+    }
+
+    private boolean finishIndexingAttempt(
+            UUID documentId,
+            OffsetDateTime claimToken,
+            DocumentStatus next
+    ) {
+        Objects.requireNonNull(documentId, "documentId is required");
+        Objects.requireNonNull(claimToken, "claimToken is required");
+        int updated = jdbcClient.sql("""
+                UPDATE knowledge_document
+                SET status = :next,
+                    updated_at = GREATEST(
+                        CURRENT_TIMESTAMP,
+                        updated_at + INTERVAL '1 microsecond'
+                    )
+                WHERE id = :id
+                  AND status = 'INDEXING'
+                  AND updated_at = :claimToken
+                """)
+                .param("next", next.name())
+                .param("id", documentId)
+                .param("claimToken", claimToken)
+                .update();
+        return updated == 1;
     }
 
     private KnowledgeDocument mapDocument(
