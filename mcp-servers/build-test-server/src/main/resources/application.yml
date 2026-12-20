@@ -1,0 +1,13 @@
+spring:
+  application:
+    name: devpilot-build-test-server
+  ai:
+    mcp:
+      server:
+        name: devpilot-build-test-server
+        version: 1.0.0
+        type: SYNC
+        protocol: STREAMABLE
+
+server:
+  port: ${SERVER_PORT:8084}
