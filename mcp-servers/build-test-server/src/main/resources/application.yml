@@ -11,3 +11,14 @@ spring:
 
 server:
   port: ${SERVER_PORT:8084}
+
+devpilot:
+  git-snapshot:
+    base-url: ${GIT_MCP_BASE_URL:http://localhost:8083}
+    api-key: ${SNAPSHOT_API_KEY:}
+    connection-timeout: ${GIT_SNAPSHOT_CONNECTION_TIMEOUT:5s}
+    transfer-timeout: ${GIT_SNAPSHOT_TRANSFER_TIMEOUT:2m}
+    maximum-multipart-bytes: ${GIT_SNAPSHOT_MAX_MULTIPART_BYTES:536870912}
+    maximum-manifest-bytes: ${GIT_SNAPSHOT_MAX_MANIFEST_BYTES:4194304}
+    maximum-zip-bytes: ${GIT_SNAPSHOT_MAX_ZIP_BYTES:524288000}
+    temporary-directory: ${GIT_SNAPSHOT_TEMP_DIRECTORY:${java.io.tmpdir}}
