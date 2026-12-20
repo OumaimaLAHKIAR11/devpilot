@@ -27,7 +27,8 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
-            @Value("${devpilot.security.api-key:}") String apiKey
+            @Value("${devpilot.security.api-key:}") String apiKey,
+            @Value("${devpilot.security.snapshot-api-key:}") String snapshotApiKey
     ) throws Exception {
 
         http
@@ -40,28 +41,36 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health", "/actuator/info").permitAll()
                         .requestMatchers("/mcp", "/mcp/**").permitAll()
+                        .requestMatchers("/internal/workspace-snapshots").permitAll()
                         .anyRequest().denyAll()
                 )
                 .addFilterBefore(
-                        new ApiKeyFilter(apiKey),
+                        new ApiKeyFilter(apiKey, snapshotApiKey),
                         UsernamePasswordAuthenticationFilter.class
                 );
 
         return http.build();
     }
 
-    private static class ApiKeyFilter extends OncePerRequestFilter {
+    static class ApiKeyFilter extends OncePerRequestFilter {
 
         private final String expectedApiKey;
+        private final String expectedSnapshotApiKey;
 
-        private ApiKeyFilter(String expectedApiKey) {
+        ApiKeyFilter(
+                String expectedApiKey,
+                String expectedSnapshotApiKey
+        ) {
             this.expectedApiKey = expectedApiKey;
+            this.expectedSnapshotApiKey = expectedSnapshotApiKey;
         }
 
         @Override
         protected boolean shouldNotFilter(HttpServletRequest request) {
             String path = request.getServletPath();
-            return !path.equals("/mcp") && !path.startsWith("/mcp/");
+            return !(path.equals("/mcp")
+                    || path.startsWith("/mcp/")
+                    || path.equals("/internal/workspace-snapshots"));
         }
 
         @Override
@@ -71,34 +80,33 @@ public class SecurityConfig {
                 FilterChain filterChain
         ) throws ServletException, IOException {
 
-            System.out.println("=== API KEY FILTER EXECUTED ===");
-            System.out.println("Request path: " + request.getServletPath());
-
             String providedKey = request.getHeader(HttpHeaders.AUTHORIZATION);
+            boolean snapshotEndpoint = request.getServletPath()
+                    .equals("/internal/workspace-snapshots");
+            String expectedKey = snapshotEndpoint
+                    ? expectedSnapshotApiKey
+                    : expectedApiKey;
 
-            boolean valid = expectedApiKey != null
-                    && !expectedApiKey.isBlank()
+            boolean valid = expectedKey != null
+                    && !expectedKey.isBlank()
                     && providedKey != null
                     && MessageDigest.isEqual(
-                    expectedApiKey.getBytes(StandardCharsets.UTF_8),
+                    expectedKey.getBytes(StandardCharsets.UTF_8),
                     providedKey.getBytes(StandardCharsets.UTF_8)
             );
 
-            System.out.println("API key valid: " + valid);
-
             if (!valid) {
-                System.out.println("Access denied: invalid or missing API key");
-
                 response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                response.setContentType(MediaType.TEXT_PLAIN_VALUE);
+                response.setContentType(snapshotEndpoint
+                        ? MediaType.APPLICATION_JSON_VALUE
+                        : MediaType.TEXT_PLAIN_VALUE);
                 response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-                response.getWriter().write(
-                        "Invalid or missing MCP API key"
-                );
+                response.getWriter().write(snapshotEndpoint
+                        ? "{\"errorCode\":\"AUTHENTICATION_REQUIRED\","
+                                + "\"message\":\"Service authentication required\"}"
+                        : "Invalid or missing MCP API key");
                 return;
             }
-
-            System.out.println("API key accepted. Continuing request.");
 
             filterChain.doFilter(request, response);
         }
