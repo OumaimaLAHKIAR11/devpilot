@@ -6,7 +6,8 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 @EnableConfigurationProperties({
         GitSnapshotProperties.class,
-        SnapshotArchiveProperties.class
+        SnapshotArchiveProperties.class,
+        RunWorkspaceProperties.class
 })
 public class SnapshotClientConfiguration {
 }

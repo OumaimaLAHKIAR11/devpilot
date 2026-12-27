@@ -27,3 +27,12 @@ devpilot:
     maximum-file-bytes: ${SNAPSHOT_ARCHIVE_MAX_FILE_BYTES:104857600}
     maximum-expanded-bytes: ${SNAPSHOT_ARCHIVE_MAX_EXPANDED_BYTES:1073741824}
     validation-timeout: ${SNAPSHOT_ARCHIVE_VALIDATION_TIMEOUT:2m}
+  run-workspace:
+    root: ${RUN_WORKSPACE_ROOT:${java.io.tmpdir}/devpilot-run-workspaces}
+    extraction-timeout: ${RUN_WORKSPACE_EXTRACTION_TIMEOUT:2m}
+    maximum-path-depth: ${RUN_WORKSPACE_MAX_PATH_DEPTH:32}
+    maximum-component-bytes: ${RUN_WORKSPACE_MAX_COMPONENT_BYTES:255}
+    maximum-relative-path-bytes: ${RUN_WORKSPACE_MAX_PATH_BYTES:240}
+    maximum-concurrent-materializations: ${RUN_WORKSPACE_MAX_CONCURRENT_MATERIALIZATIONS:2}
+    maximum-run-bytes: ${RUN_WORKSPACE_MAX_RUN_BYTES:1073741824}
+    maximum-aggregate-bytes: ${RUN_WORKSPACE_MAX_AGGREGATE_BYTES:2147483648}
