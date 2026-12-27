@@ -1,0 +1,38 @@
+spring:
+  application:
+    name: devpilot-build-test-server
+  ai:
+    mcp:
+      server:
+        name: devpilot-build-test-server
+        version: 1.0.0
+        type: SYNC
+        protocol: STREAMABLE
+
+server:
+  port: ${SERVER_PORT:8084}
+
+devpilot:
+  git-snapshot:
+    base-url: ${GIT_MCP_BASE_URL:http://localhost:8083}
+    api-key: ${SNAPSHOT_API_KEY:}
+    connection-timeout: ${GIT_SNAPSHOT_CONNECTION_TIMEOUT:5s}
+    transfer-timeout: ${GIT_SNAPSHOT_TRANSFER_TIMEOUT:2m}
+    maximum-multipart-bytes: ${GIT_SNAPSHOT_MAX_MULTIPART_BYTES:536870912}
+    maximum-manifest-bytes: ${GIT_SNAPSHOT_MAX_MANIFEST_BYTES:4194304}
+    maximum-zip-bytes: ${GIT_SNAPSHOT_MAX_ZIP_BYTES:524288000}
+    temporary-directory: ${GIT_SNAPSHOT_TEMP_DIRECTORY:${java.io.tmpdir}}
+  snapshot-archive:
+    maximum-entry-count: ${SNAPSHOT_ARCHIVE_MAX_ENTRY_COUNT:10000}
+    maximum-file-bytes: ${SNAPSHOT_ARCHIVE_MAX_FILE_BYTES:104857600}
+    maximum-expanded-bytes: ${SNAPSHOT_ARCHIVE_MAX_EXPANDED_BYTES:1073741824}
+    validation-timeout: ${SNAPSHOT_ARCHIVE_VALIDATION_TIMEOUT:2m}
+  run-workspace:
+    root: ${RUN_WORKSPACE_ROOT:${java.io.tmpdir}/devpilot-run-workspaces}
+    extraction-timeout: ${RUN_WORKSPACE_EXTRACTION_TIMEOUT:2m}
+    maximum-path-depth: ${RUN_WORKSPACE_MAX_PATH_DEPTH:32}
+    maximum-component-bytes: ${RUN_WORKSPACE_MAX_COMPONENT_BYTES:255}
+    maximum-relative-path-bytes: ${RUN_WORKSPACE_MAX_PATH_BYTES:240}
+    maximum-concurrent-materializations: ${RUN_WORKSPACE_MAX_CONCURRENT_MATERIALIZATIONS:2}
+    maximum-run-bytes: ${RUN_WORKSPACE_MAX_RUN_BYTES:1073741824}
+    maximum-aggregate-bytes: ${RUN_WORKSPACE_MAX_AGGREGATE_BYTES:2147483648}

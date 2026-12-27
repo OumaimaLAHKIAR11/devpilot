@@ -23,6 +23,7 @@
     <modules>
         <module>backend</module>
         <module>mcp-servers/git-server</module>
+        <module>mcp-servers/build-test-server</module>
     </modules>
 
     <properties>
