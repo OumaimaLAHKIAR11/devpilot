@@ -4,6 +4,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
@@ -59,19 +60,7 @@ public final class ValidatedSnapshot implements AutoCloseable {
         if (closeStarted || closed) {
             throw new IllegalStateException("Validated snapshot is closed");
         }
-        SnapshotFileEntry manifestFile = manifest.files().stream()
-                .filter(candidate -> candidate.path().equals(file.path()))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Entry is not part of this snapshot"
-                ));
-        if (!manifestFile.equals(file)) {
-            throw new IllegalArgumentException("Entry metadata does not match manifest");
-        }
-        ZipArchiveEntry entry = entries.get(file.path());
-        if (entry == null) {
-            throw new IllegalStateException("Validated archive entry is unavailable");
-        }
+        ZipArchiveEntry entry = requireEntry(file);
         if (file.sizeBytes() > maximumFileBytes
                 || file.sizeBytes() > Integer.MAX_VALUE) {
             throw new IOException("Snapshot entry exceeds the configured size limit");
@@ -101,6 +90,87 @@ public final class ValidatedSnapshot implements AutoCloseable {
             throw new IOException("Snapshot entry changed after validation");
         }
         return verifiedContent.asInputStream();
+    }
+
+    synchronized long copyEntryTo(
+            SnapshotFileEntry file,
+            OutputStream destination,
+            long maximumBytes,
+            long deadlineNanos
+    ) throws IOException {
+        if (closeStarted || closed) {
+            throw new IllegalStateException("Validated snapshot is closed");
+        }
+        Objects.requireNonNull(destination, "destination is required");
+        if (maximumBytes < 0) {
+            throw new IllegalArgumentException("maximumBytes cannot be negative");
+        }
+
+        ZipArchiveEntry entry = requireEntry(file);
+        if (file.sizeBytes() > maximumBytes
+                || file.sizeBytes() > maximumFileBytes) {
+            throw new IOException("Snapshot entry exceeds the configured size limit");
+        }
+        checkDeadline(deadlineNanos);
+
+        MessageDigest digest = newSha256();
+        long copiedBytes = 0;
+        byte[] buffer = new byte[16_384];
+        try (InputStream input = zipFile.getInputStream(entry)) {
+            int read;
+            while ((read = input.read(buffer)) != -1) {
+                checkDeadline(deadlineNanos);
+                long nextCount;
+                try {
+                    nextCount = Math.addExact(copiedBytes, read);
+                } catch (ArithmeticException exception) {
+                    throw new IOException("Snapshot entry size overflow", exception);
+                }
+                if (nextCount > file.sizeBytes()
+                        || nextCount > maximumBytes
+                        || nextCount > maximumFileBytes) {
+                    throw new IOException("Snapshot entry exceeds the configured size limit");
+                }
+
+                digest.update(buffer, 0, read);
+                destination.write(buffer, 0, read);
+                copiedBytes = nextCount;
+            }
+        }
+
+        checkDeadline(deadlineNanos);
+        if (copiedBytes != file.sizeBytes()
+                || !MessageDigest.isEqual(
+                        digest.digest(),
+                        HexFormat.of().parseHex(file.sha256())
+                )) {
+            throw new IOException("Snapshot entry changed after validation");
+        }
+        return copiedBytes;
+    }
+
+    private ZipArchiveEntry requireEntry(SnapshotFileEntry file) {
+        Objects.requireNonNull(file, "file is required");
+        SnapshotFileEntry manifestFile = manifest.files().stream()
+                .filter(candidate -> candidate.path().equals(file.path()))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Entry is not part of this snapshot"
+                ));
+        if (!manifestFile.equals(file)) {
+            throw new IllegalArgumentException("Entry metadata does not match manifest");
+        }
+        ZipArchiveEntry entry = entries.get(file.path());
+        if (entry == null) {
+            throw new IllegalStateException("Validated archive entry is unavailable");
+        }
+        return entry;
+    }
+
+    private static void checkDeadline(long deadlineNanos) throws IOException {
+        if (System.nanoTime() - deadlineNanos >= 0) {
+            throw new IOException("Snapshot entry copy exceeded its time limit");
+        }
     }
 
     @Override
