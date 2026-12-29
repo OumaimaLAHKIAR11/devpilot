@@ -54,12 +54,16 @@ class RunWorkspaceManagerTest {
         try (SnapshotFixture fixture = fixture(Map.of("src/main/input.txt", content))) {
             RunWorkspaceManager manager = manager("successful");
             try (RunWorkspace workspace = manager.materialize(fixture.snapshot())) {
-                assertArrayEquals(
-                        content,
-                        Files.readAllBytes(workspace.rootDirectory()
-                                .resolve("src/main/input.txt"))
-                );
-                assertTrue(Files.isDirectory(workspace.rootDirectory().resolve("src/main")));
+                try (RunWorkspace.OperationLease operation = workspace.acquireOperation()) {
+                    assertArrayEquals(
+                            content,
+                            Files.readAllBytes(operation.rootDirectory()
+                                    .resolve("src/main/input.txt"))
+                    );
+                    assertTrue(Files.isDirectory(
+                            operation.rootDirectory().resolve("src/main")
+                    ));
+                }
             }
             ByteArrayOutputStream copied = new ByteArrayOutputStream();
             assertEquals(
@@ -89,15 +93,25 @@ class RunWorkspaceManagerTest {
                 );
                 try (RunWorkspace one = first.get(5, TimeUnit.SECONDS);
                      RunWorkspace two = second.get(5, TimeUnit.SECONDS)) {
-                    assertNotEquals(one.rootDirectory(), two.rootDirectory());
-                    assertArrayEquals(
-                            bytes("parallel"),
-                            Files.readAllBytes(one.rootDirectory().resolve("src/a.txt"))
-                    );
-                    assertArrayEquals(
-                            bytes("parallel"),
-                            Files.readAllBytes(two.rootDirectory().resolve("src/a.txt"))
-                    );
+                    try (RunWorkspace.OperationLease oneOperation = one.acquireOperation();
+                         RunWorkspace.OperationLease twoOperation = two.acquireOperation()) {
+                        assertNotEquals(
+                                oneOperation.rootDirectory(),
+                                twoOperation.rootDirectory()
+                        );
+                        assertArrayEquals(
+                                bytes("parallel"),
+                                Files.readAllBytes(
+                                        oneOperation.rootDirectory().resolve("src/a.txt")
+                                )
+                        );
+                        assertArrayEquals(
+                                bytes("parallel"),
+                                Files.readAllBytes(
+                                        twoOperation.rootDirectory().resolve("src/a.txt")
+                                )
+                        );
+                    }
                 }
             } finally {
                 executor.shutdownNow();
@@ -251,10 +265,14 @@ class RunWorkspaceManagerTest {
         try (SnapshotFixture valid = fixture(Map.of(exactly240Bytes, bytes("ok")));
              SnapshotFixture tooLong = fixture(Map.of(over240Bytes, bytes("no")))) {
             try (RunWorkspace workspace = manager("unicode-path").materialize(valid.snapshot())) {
-                assertArrayEquals(
-                        bytes("ok"),
-                        Files.readAllBytes(workspace.rootDirectory().resolve(exactly240Bytes))
-                );
+                try (RunWorkspace.OperationLease operation = workspace.acquireOperation()) {
+                    assertArrayEquals(
+                            bytes("ok"),
+                            Files.readAllBytes(
+                                    operation.rootDirectory().resolve(exactly240Bytes)
+                            )
+                    );
+                }
             }
             assertEquals(
                     RunWorkspaceException.Code.INVALID_PATH,
@@ -384,7 +402,9 @@ class RunWorkspaceManagerTest {
                     );
                 }
                 try (RunWorkspace ignored = first.get(5, TimeUnit.SECONDS)) {
-                    assertTrue(Files.exists(ignored.rootDirectory()));
+                    try (RunWorkspace.OperationLease operation = ignored.acquireOperation()) {
+                        assertTrue(Files.exists(operation.rootDirectory()));
+                    }
                 }
             } finally {
                 executor.shutdownNow();
@@ -424,7 +444,9 @@ class RunWorkspaceManagerTest {
                     );
                 }
                 try (RunWorkspace ignored = first.get(5, TimeUnit.SECONDS)) {
-                    assertTrue(Files.exists(ignored.rootDirectory()));
+                    try (RunWorkspace.OperationLease operation = ignored.acquireOperation()) {
+                        assertTrue(Files.exists(operation.rootDirectory()));
+                    }
                 }
             } finally {
                 executor.shutdownNow();
@@ -468,9 +490,88 @@ class RunWorkspaceManagerTest {
                         path.getFileName().toString().endsWith(".part")));
             }
             try (RunWorkspace recovered = manager.materialize(retryFixture.snapshot())) {
-                assertTrue(Files.exists(recovered.rootDirectory()));
+                try (RunWorkspace.OperationLease operation = recovered.acquireOperation()) {
+                    assertTrue(Files.exists(operation.rootDirectory()));
+                }
             }
             assertDirectoryEmpty(properties.getRoot());
+        }
+    }
+
+    @Test
+    void runtimeRollbackCleanupFailureIsTrackedAndRetriedWithoutLosingReservation()
+            throws Exception {
+        try (SnapshotFixture failedFixture = fixture(Map.of("failed.txt", bytes("x")));
+             SnapshotFixture retryFixture = fixture(Map.of("retry.txt", bytes("y")))) {
+            RunWorkspaceProperties properties = properties("runtime-rollback");
+            properties.setMaximumRunBytes(1);
+            properties.setMaximumAggregateBytes(1);
+            AtomicLong cleanupCalls = new AtomicLong();
+            IllegalStateException cleanupFailure =
+                    new IllegalStateException("injected runtime cleanup failure");
+            RunWorkspaceTreeCleaner cleaner = path -> {
+                if (cleanupCalls.incrementAndGet() <= 2) {
+                    throw cleanupFailure;
+                }
+                RunWorkspace.deleteTreeWithoutFollowingLinks(path);
+            };
+            AtomicLong copyCalls = new AtomicLong();
+            RunWorkspaceManager.EntryCopier failingCopier =
+                    (snapshot, file, destination, maximumBytes, deadlineNanos) -> {
+                        if (copyCalls.incrementAndGet() == 1) {
+                            throw new IOException("injected extraction failure");
+                        }
+                        return snapshot.copyEntryTo(
+                                file,
+                                destination,
+                                maximumBytes,
+                                deadlineNanos
+                        );
+                    };
+            RunWorkspaceManager manager = new RunWorkspaceManager(
+                    properties,
+                    archiveProperties(),
+                    cleaner,
+                    System::nanoTime,
+                    failingCopier
+            );
+
+            RunWorkspaceException primary = assertThrows(
+                    RunWorkspaceException.class,
+                    () -> manager.materialize(failedFixture.snapshot())
+            );
+            assertEquals(RunWorkspaceException.Code.EXTRACTION_FAILED, primary.code());
+            assertEquals(1, primary.getSuppressed().length);
+            assertEquals(cleanupFailure, primary.getSuppressed()[0]);
+
+            RunWorkspaceException failedRetry = assertThrows(
+                    RunWorkspaceException.class,
+                    () -> manager.materialize(retryFixture.snapshot())
+            );
+            assertEquals(RunWorkspaceException.Code.CLEANUP_FAILED, failedRetry.code());
+            assertEquals(2, cleanupCalls.get());
+            assertEquals(cleanupFailure, failedRetry.getCause());
+
+            try (RunWorkspace workspace = manager.materialize(retryFixture.snapshot())) {
+                assertEquals(3, cleanupCalls.get());
+                try (RunWorkspace.OperationLease operation = workspace.acquireOperation()) {
+                    assertTrue(Files.exists(operation.rootDirectory().resolve("retry.txt")));
+                }
+                assertEquals(
+                        RunWorkspaceException.Code.LIMIT_EXCEEDED,
+                        assertThrows(
+                                RunWorkspaceException.class,
+                                () -> manager.materialize(retryFixture.snapshot())
+                        ).code()
+                );
+            }
+
+            try (RunWorkspace workspace = manager.materialize(retryFixture.snapshot())) {
+                try (RunWorkspace.OperationLease operation = workspace.acquireOperation()) {
+                    assertTrue(Files.exists(operation.rootDirectory().resolve("retry.txt")));
+                }
+            }
+            assertEquals(5, cleanupCalls.get());
         }
     }
 

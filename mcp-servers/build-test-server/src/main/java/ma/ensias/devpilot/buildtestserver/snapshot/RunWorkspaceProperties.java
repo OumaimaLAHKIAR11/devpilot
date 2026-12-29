@@ -17,6 +17,7 @@ public class RunWorkspaceProperties {
             "devpilot-run-workspaces"
     );
     private Duration extractionTimeout = Duration.ofMinutes(2);
+    private Duration operationCloseWaitTimeout = Duration.ofMinutes(5);
     private int maximumPathDepth = 32;
     private int maximumComponentBytes = 255;
     private int maximumRelativePathBytes = 240;
@@ -38,6 +39,14 @@ public class RunWorkspaceProperties {
 
     public void setExtractionTimeout(Duration extractionTimeout) {
         this.extractionTimeout = extractionTimeout;
+    }
+
+    public Duration getOperationCloseWaitTimeout() {
+        return operationCloseWaitTimeout;
+    }
+
+    public void setOperationCloseWaitTimeout(Duration operationCloseWaitTimeout) {
+        this.operationCloseWaitTimeout = operationCloseWaitTimeout;
     }
 
     public int getMaximumPathDepth() {
