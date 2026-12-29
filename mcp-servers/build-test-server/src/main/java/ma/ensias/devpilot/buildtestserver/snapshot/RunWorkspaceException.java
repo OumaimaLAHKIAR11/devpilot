@@ -12,7 +12,11 @@ public final class RunWorkspaceException extends IOException {
         CAPACITY_EXCEEDED,
         EXTRACTION_FAILED,
         PUBLICATION_FAILED,
-        CLEANUP_FAILED
+        CLEANUP_FAILED,
+        OPERATION_IN_PROGRESS,
+        WORKSPACE_CLOSING,
+        CLOSE_WAIT_TIMED_OUT,
+        OPERATION_INTERRUPTED
     }
 
     private final Code code;
@@ -41,6 +45,10 @@ public final class RunWorkspaceException extends IOException {
             case EXTRACTION_FAILED -> "Snapshot could not be materialized";
             case PUBLICATION_FAILED -> "Run workspace could not be published atomically";
             case CLEANUP_FAILED -> "Run workspace cleanup failed";
+            case OPERATION_IN_PROGRESS -> "A run workspace operation is already in progress";
+            case WORKSPACE_CLOSING -> "Run workspace is closing or unavailable";
+            case CLOSE_WAIT_TIMED_OUT -> "Timed out waiting for run workspace operations";
+            case OPERATION_INTERRUPTED -> "Interrupted while waiting for run workspace operations";
         };
     }
 }

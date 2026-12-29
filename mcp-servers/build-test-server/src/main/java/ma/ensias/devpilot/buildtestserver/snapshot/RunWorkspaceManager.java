@@ -185,7 +185,8 @@ public final class RunWorkspaceManager {
                     trustedRoot,
                     publishedDirectory,
                     () -> releaseReservation(retainedReservationId),
-                    treeCleaner
+                    treeCleaner,
+                    properties.getOperationCloseWaitTimeout()
             );
             try {
                 Files.move(
@@ -459,7 +460,7 @@ public final class RunWorkspaceManager {
                     reservedBytes -= bytes;
                 }
                 iterator.remove();
-            } catch (IOException exception) {
+            } catch (IOException | RuntimeException exception) {
                 throw new RunWorkspaceException(
                         RunWorkspaceException.Code.CLEANUP_FAILED,
                         exception
@@ -492,7 +493,7 @@ public final class RunWorkspaceManager {
         try {
             treeCleaner.delete(stagingDirectory);
             releaseReservation(reservationId);
-        } catch (IOException cleanupFailure) {
+        } catch (IOException | RuntimeException cleanupFailure) {
             primaryFailure.addSuppressed(cleanupFailure);
             synchronized (reservationLock) {
                 failedRollbacks.put(reservationId, stagingDirectory);
@@ -573,6 +574,9 @@ public final class RunWorkspaceManager {
                 || timeout == null
                 || timeout.isZero()
                 || timeout.isNegative()
+                || properties.getOperationCloseWaitTimeout() == null
+                || properties.getOperationCloseWaitTimeout().isZero()
+                || properties.getOperationCloseWaitTimeout().isNegative()
                 || properties.getMaximumPathDepth() <= 0
                 || properties.getMaximumComponentBytes() <= 0
                 || properties.getMaximumRelativePathBytes() <= 0
@@ -586,6 +590,7 @@ public final class RunWorkspaceManager {
         }
         try {
             timeout.toNanos();
+            properties.getOperationCloseWaitTimeout().toNanos();
         } catch (ArithmeticException exception) {
             throw new IllegalArgumentException("Invalid run workspace timeout", exception);
         }
